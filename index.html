@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<!-- saved from url=(0050)file:///Users/judithdrack/grid-stability-tool.html -->
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<title>Grid Stability AI Simulator</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: linear-gradient(135deg, #1e3a5f 0%, #2c5282 50%, #1a365d 100%);
+    color: #f7fafc;
+    padding: 24px;
+  }
+  h1 { margin: 0 0 4px; font-weight: 600; font-size: 1.6rem; letter-spacing: 0.5px; }
+  .subtitle { color: #cbd5e0; margin-bottom: 24px; font-size: 0.95rem; }
+  .layout {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 24px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+  .panel {
+    background: rgba(255,255,255,0.07);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .panel h2 {
+    margin: 0 0 14px;
+    font-size: 1rem;
+    color: #90cdf4;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .control { margin-bottom: 18px; }
+  .control label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.9rem;
+    margin-bottom: 6px;
+    color: #e2e8f0;
+  }
+  .control label .val {
+    font-family: ui-monospace, monospace;
+    color: #fbd38d;
+    font-weight: 600;
+  }
+  .control input[type="range"] {
+    width: 100%;
+    accent-color: #4299e1;
+  }
+  .help {
+    font-size: 0.78rem;
+    color: #a0aec0;
+    margin-top: 4px;
+    line-height: 1.4;
+  }
+  .modes {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .modes button {
+    padding: 9px 4px;
+    font-size: 0.85rem;
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 6px;
+    background: rgba(255,255,255,0.05);
+    color: #e2e8f0;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .modes button:hover { background: rgba(255,255,255,0.12); }
+  .modes button.active {
+    background: #2b6cb0;
+    border-color: #63b3ed;
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(99,179,237,0.4);
+  }
+  .actions { display: flex; gap: 8px; }
+  .actions button {
+    flex: 1;
+    padding: 11px 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+  .actions button:hover:not(:disabled) { transform: translateY(-1px); }
+  .actions button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary {
+    background: linear-gradient(135deg, #4299e1, #2b6cb0);
+    color: #fff;
+  }
+  .btn-secondary {
+    background: rgba(255,255,255,0.08);
+    color: #e2e8f0;
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+  #chart-wrap {
+    background: rgba(0,0,0,0.25);
+    border-radius: 12px;
+    padding: 16px;
+    min-height: 420px;
+  }
+  #chart { display: block; width: 100%; height: 380px; }
+  .legend {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+    font-size: 0.85rem;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-swatch {
+    width: 14px;
+    height: 3px;
+    border-radius: 2px;
+  }
+  .metrics {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+    margin-top: 8px;
+  }
+  .metric-card {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .metric-card .label {
+    font-size: 0.75rem;
+    color: #a0aec0;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+  .metric-card .value {
+    font-family: ui-monospace, monospace;
+    font-size: 1.6rem;
+    font-weight: 600;
+    color: #fbd38d;
+  }
+  .metric-card .unit { font-size: 0.85rem; color: #cbd5e0; margin-left: 4px; }
+  table.comparison {
+    grid-column: 1 / -1;
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 10px;
+    overflow: hidden;
+    font-size: 0.9rem;
+  }
+  table.comparison th, table.comparison td {
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  table.comparison th {
+    background: rgba(0,0,0,0.2);
+    font-weight: 600;
+    color: #90cdf4;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  table.comparison tr:last-child td { border-bottom: none; }
+  table.comparison .num { font-family: ui-monospace, monospace; color: #fbd38d; }
+  .explainer {
+    grid-column: 1 / -1;
+    background: rgba(255,255,255,0.05);
+    border-radius: 10px;
+    padding: 16px 20px;
+    font-size: 0.88rem;
+    line-height: 1.55;
+    color: #cbd5e0;
+  }
+  .explainer h3 { color: #90cdf4; margin: 0 0 8px; font-size: 0.95rem; }
+  .explainer p { margin: 0 0 8px; }
+  .explainer .term { color: #fbd38d; font-weight: 600; }
+  .disclaimer {
+    font-size: 0.8rem;
+    color: #fc8181;
+    margin-top: 10px;
+    padding: 8px 12px;
+    background: rgba(252,129,129,0.08);
+    border-left: 3px solid #fc8181;
+    border-radius: 4px;
+  }
+</style>
+</head>
+<body>
+  <h1>Grid Stability AI Simulator</h1>
+  <div class="subtitle">A single-area frequency-response toy model. 50 Hz nominal. Simulates an N-1 generator-trip disturbance and compares three frequency controllers.</div>
+
+  <div class="layout">
+    <!-- LEFT: CONTROLS -->
+    <div class="panel">
+      <h2>System</h2>
+      <div class="control">
+        <label>Synchronous-machine share <span class="val" id="v-sm">20%</span></label>
+        <input type="range" id="i-sm" min="0" max="100" value="20" step="5">
+        <div class="help">Higher = more rotational inertia (lower RoCoF). 0% = fully inverter-based.</div>
+      </div>
+      <div class="control">
+        <label>Battery / FFR capacity <span class="val" id="v-bat">500 MW</span></label>
+        <input type="range" id="i-bat" min="0" max="600" value="500" step="50">
+        <div class="help">Headroom available to fast frequency response.</div>
+      </div>
+      <div class="control">
+        <label>Disturbance size <span class="val" id="v-dis">700 MW</span></label>
+        <input type="range" id="i-dis" min="100" max="1500" value="700" step="50">
+        <div class="help">Sudden loss of generation at t = 2 s. System base 5000 MVA.</div>
+      </div>
+
+      <h2 style="margin-top: 18px">Controller</h2>
+      <div class="modes">
+        <button data-mode="none" class="">None</button>
+        <button data-mode="pid" class="">Classical PI</button>
+        <button data-mode="mpc" class="active">MPC + ML</button>
+      </div>
+      <div class="help" id="mode-help" style="margin-bottom: 14px">Model Predictive Control with an ML-style disturbance estimator. Uses the swing equation to infer the disturbance, then dispatches the battery to cancel it. Model-based, anticipatory, auditable.</div>
+
+      <div class="actions">
+        <button id="btn-run" class="btn-primary">Run simulation</button>
+        <button id="btn-reset" class="btn-secondary">Reset</button>
+      </div>
+    </div>
+
+    <!-- RIGHT: CHART -->
+    <div id="chart-wrap" class="panel" style="padding: 16px">
+      <canvas id="chart" width="1022" height="380"></canvas>
+      <div class="legend">
+        <div class="legend-item"><span class="legend-swatch" style="background:#a0aec0"></span> No control</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:#63b3ed"></span> Classical PI controller</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:#b794f4"></span> MPC + ML forecasting</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:#fc8181"></span> UFLS threshold (49.0 Hz)</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:#fff;border:1px dashed #fff"></span> 50 Hz nominal</div>
+      </div>
+    </div>
+
+    <!-- METRICS for last run -->
+    <div class="metrics">
+      <div class="metric-card">
+        <div class="label">Frequency nadir</div>
+        <div class="value"><span id="m-nadir">49.489</span><span class="unit">Hz</span></div>
+      </div>
+      <div class="metric-card">
+        <div class="label">Max |RoCoF|</div>
+        <div class="value"><span id="m-rocof">2.50</span><span class="unit">Hz/s</span></div>
+      </div>
+      <div class="metric-card">
+        <div class="label">Recovery time (within ±0.1 Hz)</div>
+        <div class="value"><span id="m-rec">2.7</span><span class="unit">s</span></div>
+      </div>
+      <div class="metric-card">
+        <div class="label">Stability score</div>
+        <div class="value"><span id="m-score">31</span><span class="unit">/100</span></div>
+      </div>
+    </div>
+
+    <!-- COMPARISON TABLE -->
+    <table class="comparison">
+      <thead>
+        <tr>
+          <th>Controller</th>
+          <th>Nadir (Hz)</th>
+          <th>Max |RoCoF| (Hz/s)</th>
+          <th>Recovery (s)</th>
+          <th>Score</th>
+          <th>UFLS triggered?</th>
+        </tr>
+      </thead>
+      <tbody id="cmp-body">
+        <tr><td>No control</td><td class="num" id="t-none-nadir">48.252</td><td class="num" id="t-none-rocof">2.50</td><td class="num" id="t-none-rec">&gt;30</td><td class="num" id="t-none-score">0</td><td id="t-none-ufls" style="color: rgb(252, 129, 129);">YES — partial blackout</td></tr>
+        <tr><td>Classical PI</td><td class="num" id="t-pid-nadir">—</td><td class="num" id="t-pid-rocof">—</td><td class="num" id="t-pid-rec">—</td><td class="num" id="t-pid-score">—</td><td id="t-pid-ufls" style="">—</td></tr>
+        <tr><td>MPC + ML forecasting</td><td class="num" id="t-mpc-nadir">49.489</td><td class="num" id="t-mpc-rocof">2.50</td><td class="num" id="t-mpc-rec">2.7</td><td class="num" id="t-mpc-score">31</td><td id="t-mpc-ufls" style="color: rgb(104, 211, 145);">no</td></tr>
+      </tbody>
+    </table>
+
+    <!-- EXPLAINER -->
+    <div class="explainer">
+      <h3>What this simulates</h3>
+      <p>This toy uses the single-area <span class="term">swing equation</span> 2H·d(Δf)/dt = ΔP<sub>imbalance</sub> − D·Δf, with first-order governor droop. At t = 2 s a block of generation is lost. The chosen controller modulates a battery / fast-frequency-response (FFR) asset.</p>
+      <p><span class="term">Frequency nadir</span> = the lowest point the frequency reaches. If it falls below 49.0 Hz, under-frequency load shedding (UFLS) triggers — already a partial blackout.</p>
+      <p><span class="term">RoCoF</span> (rate of change of frequency, Hz/s) = how fast frequency drops in the first instants after the disturbance. Determined almost entirely by system inertia. As the synchronous-machine share falls, RoCoF rises and the nadir worsens for the same disturbance.</p>
+      <p><span class="term">No control:</span> only the governor droop responds. <span class="term">Classical PI:</span> a proportional-integral controller on Δf dispatching the battery — tuned with stability margin, as in real AGC and FFR practice. Purely reactive: it can only act on what frequency has already done, and the first instants after a disturbance are dominated by inertia-driven RoCoF that PI structurally cannot see. <span class="term">MPC + ML forecasting:</span> a model-based AI controller that uses the swing equation directly. An ML-style disturbance estimator inverts the swing equation to infer the unknown ΔP<sub>dist</sub> from the observed RoCoF (the "forecast" piece), and the controller dispatches the battery to cancel that estimated disturbance plus a damping term on Δf (the "MPC" piece). Because the early RoCoF signal carries information about the disturbance that a reactive PID structurally cannot use, the MPC controller acts anticipatorily — and because its decision is auditable against the physical model, it is more credible for deployment under the EU AI Act's high-risk classification than a black-box neural-network controller.</p>
+      <div class="disclaimer"><strong>Honesty note:</strong> the "MPC + ML" controller uses the swing equation analytically to estimate the disturbance and dispatch the battery to cancel it. In a real system, the "ML" component would be a learned model that handles noisy PMU measurements, multiple simultaneous events, and non-stationary load — none of which are present in this toy. The dynamics, the inversion of the swing equation, and the resulting control law are all real; the deployment context (cybersecurity, certification, integration with existing TSO control systems) is not modelled at all.</div>
+    </div>
+  </div>
+
+<script>
+// ---------------- PHYSICS ----------------
+const F0 = 50.0;              // Hz nominal
+const Sb = 5000;              // system base MVA
+const DT = 0.01;              // physics integration step (s)
+const T_END = 30;             // total sim time (s)
+const T_DIST = 2.0;           // disturbance time
+const D_LOAD = 1.0;           // load damping (p.u.)
+const R_DROOP = 0.05;         // primary control droop (5%)
+const T_GOV = 5.0;            // governor time constant (s)
+const UFLS_HZ = 49.0;         // UFLS threshold
+
+// System inertia from synchronous-machine share.
+// Pure synchronous fleet ≈ 5 s; pure IBR fleet ≈ 0.5 s (residual from wind kinetic+converters).
+function inertiaFromShare(smShare) { return 0.5 + 4.5 * (smShare / 100); }
+
+// One simulation step
+function step(state, params, t) {
+  const { H, distMW, batMW, mode } = params;
+  let { f, Pgov, Pbat, intErr, lastDf } = state;
+  const df = f - F0;
+
+  // Disturbance: at t >= T_DIST, lose distMW of generation (negative imbalance)
+  const dPdist = (t >= T_DIST) ? -distMW : 0;
+
+  // Governor primary control: first-order toward steady state -df/R (p.u. → MW)
+  const PgovTarget = -(df / F0) * Sb / R_DROOP;
+  const dPgov = (PgovTarget - Pgov) / T_GOV;
+
+  // Controller computes battery setpoint
+  const rocof = (df - lastDf) / DT;  // approximate
+  let PbatTarget = 0;
+  if (mode === 'pid') {
+    // Classical PI (no derivative term — typical for grid FFR / AGC).
+    // Gains chosen for stability margin, not maximum transient aggression.
+    const Kp = 300, Ki = 150, Kd = 0;
+    PbatTarget = -(Kp * df + Ki * intErr + Kd * rocof);
+  } else if (mode === 'mpc') {
+    // MPC + ML forecasting.
+    // "ML" piece: a model-based disturbance estimator. From the swing equation,
+    //   observed_imbalance_MW = (2H * Sb / F0) * rocof
+    // and  observed_imbalance = Pgov + Pbat + Pdist - D * Sb * df/F0
+    // so Pdist_hat = observed_imbalance - Pgov - Pbat + D * Sb * df/F0.
+    const observedImbalance = rocof * 2 * H * Sb / F0;
+    const PdistHat = observedImbalance - Pgov - Pbat + D_LOAD * Sb * (df / F0);
+    // "MPC" piece: dispatch the battery to (i) cancel the estimated disturbance
+    // and (ii) drive Δf back to zero with a damping pair (proportional + small derivative).
+    const K_damp = 600, K_d_mpc = 60;
+    PbatTarget = -Pgov - PdistHat + D_LOAD * Sb * (df / F0) - K_damp * df - K_d_mpc * rocof;
+  }
+  // Clamp battery to capacity
+  PbatTarget = Math.max(-batMW, Math.min(batMW, PbatTarget));
+  // Battery responds quasi-instantaneously (1st order with 50 ms time constant)
+  const T_BAT = 0.05;
+  const dPbat = (PbatTarget - Pbat) / T_BAT;
+
+  // Net imbalance (MW): governor + battery + disturbance, minus load damping
+  const Pimb = Pgov + Pbat + dPdist - D_LOAD * Sb * (df / F0);
+  // Swing equation: d(df)/dt = (F0 / (2H Sb)) * Pimb
+  const ddf = (F0 / (2 * H * Sb)) * Pimb;
+
+  // Euler integration
+  const newF = f + ddf * DT;
+  const newPgov = Pgov + dPgov * DT;
+  const newPbat = Pbat + dPbat * DT;
+  const newIntErr = intErr + df * DT;
+
+  return {
+    f: newF,
+    Pgov: newPgov,
+    Pbat: newPbat,
+    intErr: newIntErr,
+    lastDf: df,
+    rocof
+  };
+}
+
+// Run one full simulation (synchronously) and return time series
+function simulate(params) {
+  const N = Math.round(T_END / DT);
+  const ts = new Float32Array(N);
+  const fs = new Float32Array(N);
+  const rocofs = new Float32Array(N);
+  let state = { f: F0, Pgov: 0, Pbat: 0, intErr: 0, lastDf: 0, rocof: 0 };
+  for (let i = 0; i < N; i++) {
+    const t = i * DT;
+    state = step(state, params, t);
+    ts[i] = t;
+    fs[i] = state.f;
+    rocofs[i] = state.rocof;
+  }
+  return { ts, fs, rocofs };
+}
+
+function computeMetrics(sim) {
+  const { ts, fs, rocofs } = sim;
+  let nadir = Infinity, maxRocof = 0;
+  for (let i = 0; i < fs.length; i++) {
+    if (fs[i] < nadir) nadir = fs[i];
+    if (Math.abs(rocofs[i]) > maxRocof) maxRocof = Math.abs(rocofs[i]);
+  }
+  // Recovery: time after disturbance to stay within ±0.1 Hz for 1 s continuously
+  let recovery = T_END;
+  const distStartIdx = Math.round(T_DIST / DT);
+  for (let i = distStartIdx + 100; i < fs.length; i++) {
+    let ok = true;
+    for (let j = i; j < Math.min(i + 100, fs.length); j++) {
+      if (Math.abs(fs[j] - F0) > 0.1) { ok = false; break; }
+    }
+    if (ok) { recovery = ts[i] - T_DIST; break; }
+  }
+  const ufls = nadir < UFLS_HZ;
+  // Composite stability score: 100 = perfect, deductions for nadir, RoCoF, UFLS
+  let score = 100;
+  score -= Math.max(0, (F0 - nadir) - 0.2) * 60;        // every Hz of dip below 0.2 = -60
+  score -= Math.max(0, maxRocof - 0.5) * 25;            // every Hz/s above 0.5 = -25
+  if (ufls) score -= 25;
+  score = Math.max(0, Math.min(100, score));
+  return { nadir, maxRocof, recovery, ufls, score };
+}
+
+// ---------------- UI / STATE ----------------
+const ui = {
+  sm: document.getElementById('i-sm'),
+  bat: document.getElementById('i-bat'),
+  dis: document.getElementById('i-dis'),
+  vSm: document.getElementById('v-sm'),
+  vBat: document.getElementById('v-bat'),
+  vDis: document.getElementById('v-dis'),
+  modeBtns: document.querySelectorAll('.modes button'),
+  modeHelp: document.getElementById('mode-help'),
+  run: document.getElementById('btn-run'),
+  reset: document.getElementById('btn-reset'),
+  chart: document.getElementById('chart'),
+  // metric cards
+  mNadir: document.getElementById('m-nadir'),
+  mRocof: document.getElementById('m-rocof'),
+  mRec: document.getElementById('m-rec'),
+  mScore: document.getElementById('m-score'),
+};
+
+const MODE_HELP = {
+  none: 'Only the governor responds. Worst case — this is what a low-inertia grid does on its own.',
+  pid: 'Classical PI controller on Δf, dispatching the battery. Tuned for stability margin, as in real AGC/FFR. Reactive only — cannot use the early RoCoF signal.',
+  mpc: 'Model Predictive Control with an ML-style disturbance estimator. Uses the swing equation to infer the disturbance, then dispatches the battery to cancel it. Model-based, anticipatory, auditable.'
+};
+
+let currentMode = 'none';
+const traces = { none: null, pid: null, mpc: null };   // last run per mode
+let animating = false;
+
+function updateSliderLabels() {
+  ui.vSm.textContent = ui.sm.value + '%';
+  ui.vBat.textContent = ui.bat.value + ' MW';
+  ui.vDis.textContent = ui.dis.value + ' MW';
+}
+['sm','bat','dis'].forEach(k => ui[k].addEventListener('input', updateSliderLabels));
+updateSliderLabels();
+
+ui.modeBtns.forEach(b => b.addEventListener('click', () => {
+  ui.modeBtns.forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  currentMode = b.dataset.mode;
+  ui.modeHelp.textContent = MODE_HELP[currentMode];
+}));
+ui.modeHelp.textContent = MODE_HELP[currentMode];
+
+// ---------------- CHART ----------------
+function resizeCanvas() {
+  const c = ui.chart;
+  const rect = c.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  c.width = rect.width * dpr;
+  c.height = rect.height * dpr;
+  c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', () => { resizeCanvas(); drawChart(); });
+
+const CHART_COLORS = { none: '#a0aec0', pid: '#63b3ed', mpc: '#b794f4' };
+
+function drawChart(currentTrace = null, currentMode = null, currentT = T_END) {
+  const c = ui.chart;
+  const ctx = c.getContext('2d');
+  const W = c.getBoundingClientRect().width;
+  const H = c.getBoundingClientRect().height;
+  ctx.clearRect(0, 0, W, H);
+
+  const padL = 50, padR = 14, padT = 14, padB = 30;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+
+  const fMin = 48.5, fMax = 50.4;
+  const tMin = 0, tMax = T_END;
+  const xOf = (t) => padL + ((t - tMin) / (tMax - tMin)) * plotW;
+  const yOf = (f) => padT + (1 - (f - fMin) / (fMax - fMin)) * plotH;
+
+  // UFLS danger zone
+  ctx.fillStyle = 'rgba(252,129,129,0.08)';
+  ctx.fillRect(padL, yOf(UFLS_HZ), plotW, yOf(fMin) - yOf(UFLS_HZ));
+
+  // Gridlines (frequency)
+  ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+  ctx.lineWidth = 1;
+  ctx.font = '11px ui-monospace, monospace';
+  ctx.fillStyle = '#a0aec0';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  for (let f = 48.5; f <= 50.4; f += 0.25) {
+    ctx.beginPath();
+    ctx.moveTo(padL, yOf(f));
+    ctx.lineTo(W - padR, yOf(f));
+    ctx.stroke();
+    ctx.fillText(f.toFixed(2), padL - 6, yOf(f));
+  }
+
+  // Time ticks
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  for (let t = 0; t <= T_END; t += 5) {
+    ctx.beginPath();
+    ctx.moveTo(xOf(t), padT);
+    ctx.lineTo(xOf(t), H - padB);
+    ctx.stroke();
+    ctx.fillText(t + 's', xOf(t), H - padB + 4);
+  }
+
+  // 50 Hz reference (dashed)
+  ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+  ctx.setLineDash([5, 4]);
+  ctx.beginPath();
+  ctx.moveTo(padL, yOf(50));
+  ctx.lineTo(W - padR, yOf(50));
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // UFLS line
+  ctx.strokeStyle = '#fc8181';
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.moveTo(padL, yOf(UFLS_HZ));
+  ctx.lineTo(W - padR, yOf(UFLS_HZ));
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Disturbance marker
+  ctx.strokeStyle = 'rgba(252,129,129,0.5)';
+  ctx.setLineDash([2, 3]);
+  ctx.beginPath();
+  ctx.moveTo(xOf(T_DIST), padT);
+  ctx.lineTo(xOf(T_DIST), H - padB);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#fc8181';
+  ctx.font = '10px ui-monospace, monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText('disturbance', xOf(T_DIST) + 4, padT + 8);
+
+  // Helper: draw a trace
+  function drawTrace(sim, color, upTo = T_END) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    let started = false;
+    for (let i = 0; i < sim.fs.length; i++) {
+      if (sim.ts[i] > upTo) break;
+      const x = xOf(sim.ts[i]);
+      const y = yOf(sim.fs[i]);
+      if (!started) { ctx.moveTo(x, y); started = true; }
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  // Stored traces
+  for (const m of ['none','pid','mpc']) {
+    if (traces[m]) drawTrace(traces[m], CHART_COLORS[m]);
+  }
+  // Currently animating trace
+  if (currentTrace && currentMode) {
+    drawTrace(currentTrace, CHART_COLORS[currentMode], currentT);
+  }
+}
+
+// ---------------- ANIMATION ----------------
+function runSimulationAnimated(mode) {
+  if (animating) return;
+  animating = true;
+  ui.run.disabled = true;
+
+  const H = inertiaFromShare(+ui.sm.value);
+  const params = {
+    H,
+    distMW: +ui.dis.value,
+    batMW: +ui.bat.value,
+    mode
+  };
+  const sim = simulate(params);
+
+  // Animate revealing the trace ~20 s real time → 1.5s wall
+  const start = performance.now();
+  const WALL_DURATION = 2200; // ms
+  function frame(now) {
+    const progress = Math.min(1, (now - start) / WALL_DURATION);
+    const upTo = progress * T_END;
+    drawChart(sim, mode, upTo);
+    if (progress < 1) {
+      requestAnimationFrame(frame);
+    } else {
+      traces[mode] = sim;
+      const metrics = computeMetrics(sim);
+      updateMetrics(metrics);
+      updateComparison(mode, metrics);
+      drawChart();
+      animating = false;
+      ui.run.disabled = false;
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+function updateMetrics(m) {
+  ui.mNadir.textContent = m.nadir.toFixed(3);
+  ui.mRocof.textContent = m.maxRocof.toFixed(2);
+  ui.mRec.textContent = m.recovery >= T_END ? '>30' : m.recovery.toFixed(1);
+  ui.mScore.textContent = m.score.toFixed(0);
+}
+
+function updateComparison(mode, m) {
+  document.getElementById(`t-${mode}-nadir`).textContent = m.nadir.toFixed(3);
+  document.getElementById(`t-${mode}-rocof`).textContent = m.maxRocof.toFixed(2);
+  document.getElementById(`t-${mode}-rec`).textContent = m.recovery >= T_END ? '>30' : m.recovery.toFixed(1);
+  document.getElementById(`t-${mode}-score`).textContent = m.score.toFixed(0);
+  const ufls = document.getElementById(`t-${mode}-ufls`);
+  ufls.textContent = m.ufls ? 'YES — partial blackout' : 'no';
+  ufls.style.color = m.ufls ? '#fc8181' : '#68d391';
+}
+
+ui.run.addEventListener('click', () => runSimulationAnimated(currentMode));
+ui.reset.addEventListener('click', () => {
+  traces.none = traces.pid = traces.mpc = null;
+  ['none','pid','mpc'].forEach(m => {
+    ['nadir','rocof','rec','score','ufls'].forEach(f => {
+      document.getElementById(`t-${m}-${f}`).textContent = '—';
+      document.getElementById(`t-${m}-${f}`).style.color = '';
+    });
+  });
+  ['m-nadir','m-rocof','m-rec','m-score'].forEach(id => document.getElementById(id).textContent = '—');
+  drawChart();
+});
+
+// init
+resizeCanvas();
+drawChart();
+</script>
+
+
+</body></html>
